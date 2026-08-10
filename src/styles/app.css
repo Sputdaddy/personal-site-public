@@ -1,0 +1,196 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource/instrument-serif/400-italic.css";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* Tailwind v4 auto-detects sources from the project root, which sweeps in text
+   that only *describes* utilities: the ban gate names the class combinations it
+   rejects, and the contract documents quote them. Those mentions compiled into
+   this stylesheet as real, unused rules. Only application code may contribute
+   classes; paths are relative to this file. */
+@source not "../../scripts";
+@source not "../../studio";
+@source not "../../*.md";
+
+/* Dark mode is class-based and art-directed: `.dark` is applied by
+   `public/theme-init.js` from stored `window-theme`, never from the OS. */
+@custom-variant dark (&:is(.dark *));
+
+/* ---------------------------------------------------------------------------
+   Design tokens — the single source of design truth (PLAN.md Step 3).
+   Every design value in the app resolves from here.
+   --------------------------------------------------------------------------- */
+@theme static {
+  --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+
+  --color-ink:    oklch(0.17 0.010 60);
+  --color-paper:  oklch(0.960 0.012 85);
+  --color-ash:    oklch(0.44 0.012 70);
+  --color-accent: oklch(0.46 0.190 35);
+  --color-rule:   oklch(0.82 0.010 80);
+
+  --text-eyebrow: clamp(0.625rem, 0.60rem + 0.12vw, 0.72rem);
+  --text-meta:    clamp(0.6875rem, 0.66rem + 0.14vw, 0.78rem);
+  --text-body:    clamp(1rem, 0.95rem + 0.25vw, 1.15rem);
+  --text-lede:    clamp(1.25rem, 1.05rem + 0.9vw, 1.75rem);
+  --text-h3:      clamp(1.6rem, 1.2rem + 1.7vw, 2.6rem);
+  --text-h2:      clamp(2.2rem, 1.3rem + 3.6vw, 4.4rem);
+  --text-display: clamp(3.2rem, 0.6rem + 10.5vw, 11rem);
+
+  --leading-display:  0.90;
+  --leading-h2:       1.02;
+  --tracking-display: -0.015em;
+  --tracking-mono:    0.22em;
+  --tracking-eyebrow: 0.28em;
+
+  --space-section: clamp(6rem, 3rem + 11vw, 14rem);
+  --space-block:   clamp(2rem, 1.2rem + 3.2vw, 4.5rem);
+  --gutter:        clamp(1.25rem, 0.6rem + 2.6vw, 4rem);
+  --measure:       62ch;
+}
+
+/* The dark theme overrides only the five base palette values. Because every
+   color utility reads these custom properties, adding `.dark` to <html> flips
+   the whole system with no parallel color set and no `dark:` variants. */
+.dark {
+  --color-ink:    oklch(0.960 0.012 85);
+  --color-paper:  oklch(0.17 0.010 60);
+  --color-ash:    oklch(0.72 0.012 70);
+  --color-accent: oklch(0.76 0.150 45);
+  --color-rule:   oklch(0.36 0.010 80);
+}
+
+/* ---------------------------------------------------------------------------
+   shadcn reconciliation: keep shadcn's semantic variable *names*, overwrite
+   their *values* with our palette so shadcn components inherit the system.
+   No color is introduced here that is not ink / paper / ash / accent / rule.
+   --------------------------------------------------------------------------- */
+:root {
+  --background: var(--color-paper);
+  --foreground: var(--color-ink);
+  --card: var(--color-paper);
+  --card-foreground: var(--color-ink);
+  --popover: var(--color-paper);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-ink);
+  --primary-foreground: var(--color-paper);
+  --secondary: var(--color-rule);
+  --secondary-foreground: var(--color-ink);
+  --muted: var(--color-rule);
+  --muted-foreground: var(--color-ash);
+  --accent: var(--color-accent);
+  --accent-foreground: var(--color-paper);
+  --destructive: var(--color-accent);
+  --border: var(--color-rule);
+  --input: var(--color-rule);
+  --ring: var(--color-accent);
+}
+
+/* Expose the shadcn names to Tailwind. `inline` substitutes the value into the
+   utility, so the palette swap in `.dark` reaches shadcn components too.
+   `--color-accent` is deliberately absent: it is already a palette token above,
+   and re-declaring it here as `var(--accent)` would create a reference cycle. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Display type is Instrument Serif at its single shipped weight; size and
+     leading stay with the utilities so each window composes its own scale. */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: var(--tracking-display);
+  }
+
+  /* Hairlines default to the rule token, so an unqualified `border` never
+     paints ink-black. */
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-rule);
+  }
+
+  ::selection {
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Reduced motion contract. `MotionProvider` sets `data-motion` on <html>; the
+   media query holds the same guarantee before JS boots. Durations collapse to
+   0.001ms rather than 0 so animation lifecycle events still fire and behavior
+   (Radix presence, focus restoration) is preserved — only motion is removed.
+   --------------------------------------------------------------------------- */
+[data-motion="reduced"],
+[data-motion="reduced"]::before,
+[data-motion="reduced"]::after,
+[data-motion="reduced"] *,
+[data-motion="reduced"] *::before,
+[data-motion="reduced"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}

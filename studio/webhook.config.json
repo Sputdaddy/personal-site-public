@@ -1,0 +1,31 @@
+{
+  "description": "Sanity publish webhook configuration for triggering a GitHub repository dispatch when CMS content is published. This artifact is configuration-as-documentation only: it is NOT imported by any app or script code, it changes no app behavior, and the webhook it describes is NOT active. Create the webhook and its token only in Phase 5.",
+  "status": "inactive-do-not-activate-until-phase-5",
+  "sanityWebhook": {
+    "name": "cms-publish",
+    "description": "On content publish, POST a GitHub repository_dispatch so CI can run npm run content:pull and rebuild the site.",
+    "trigger": {
+      "on": ["publish"],
+      "filter": "_type in [\"profile\", \"project\", \"pursuit\", \"mindNode\", \"contactLink\"]"
+    },
+    "httpMethod": "POST",
+    "url": "https://api.github.com/repos/OWNER/REPO/dispatches",
+    "headers": {
+      "Authorization": "Bearer REPLACE_WITH_FINE_GRAINED_GITHUB_TOKEN__PLACEHOLDER_ONLY__NEVER_COMMIT_A_REAL_TOKEN",
+      "Accept": "application/vnd.github+json",
+      "Content-Type": "application/json"
+    },
+    "body": "{\"event_type\":\"cms-publish\"}"
+  },
+  "tokenRequirements": {
+    "kind": "github-fine-grained-personal-access-token",
+    "repositoryAccess": "only OWNER/REPO, the repository hosting this site (no other repositories)",
+    "permissions": {
+      "Contents": "write"
+    },
+    "permissionsNote": "Contents: write is the permission GitHub requires for repository_dispatch on a fine-grained token.",
+    "storage": "Store the token ONLY as a secret in the Sanity webhook configuration (Sanity project webhook settings). Never commit it to this repository, never place it in .env, .env.example, CI logs, or the site bundle.",
+    "created": false,
+    "createdNote": "Do not create the token or the live webhook until Phase 5; the Authorization value above is a placeholder and contains no secret."
+  }
+}

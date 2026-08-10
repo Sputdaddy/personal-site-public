@@ -1,0 +1,106 @@
+name: Azure Static Web Apps CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, closed]
+  repository_dispatch:
+    types: [cms-publish]
+
+env:
+  CI: true
+
+# Serialize runs per branch/ref so a deploy cannot interleave with the run
+# behind it, without cancelling a run that is already in flight.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build_and_deploy:
+    if: github.event_name == 'push' || github.event_name == 'repository_dispatch' || (github.event_name == 'pull_request' && github.event.action != 'closed')
+    runs-on: ubuntu-latest
+    name: Build and Deploy
+    # Least privilege: contents read for checkout; pull-requests write is the
+    # only extra capability the Azure action needs (PR comments). The SWA
+    # deploy token is a separate secret and is not a GitHub permission.
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      SANITY_PROJECT_ID: ${{ secrets.SANITY_PROJECT_ID }}
+      SANITY_DATASET: ${{ secrets.SANITY_DATASET }}
+      SANITY_READ_TOKEN: ${{ secrets.SANITY_READ_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Pull content from Sanity
+        if: env.SANITY_PROJECT_ID != '' && env.SANITY_DATASET != ''
+        run: npm run content:pull
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Check bans
+        run: npm run check:bans
+
+      - name: Check budget
+        run: npm run check:budget
+
+      - name: Check secrets
+        run: npm run check:secrets
+
+      - name: Dependency audit
+        run: npm run check:audit
+
+      - name: Studio dependency audit
+        run: npm audit --prefix studio --audit-level=high
+
+      - name: Lighthouse audit
+        run: npm run audit:lighthouse
+
+      - name: Deploy to Azure Static Web Apps
+        uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
+        with:
+          action: upload
+          skip_app_build: true
+          app_location: "dist"
+          output_location: ""
+          api_location: ""
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+
+  close_pull_request:
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    name: Close Pull Request
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Close Azure Static Web Apps environment
+        uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
+        with:
+          action: close
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}

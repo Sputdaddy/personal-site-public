@@ -1,0 +1,28 @@
+{
+  "name": "personal-site-studio",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "sanity dev",
+    "deploy": "sanity deploy"
+  },
+  "dependencies": {
+    "@sanity/vision": "^6.8.0",
+    "react": "^19.2.2",
+    "react-dom": "^19.2.2",
+    "sanity": "^6.8.0",
+    "styled-components": "^6.1.15"
+  },
+  "overrides": {
+    "undici": "^7.29.0",
+    "js-yaml": "^3.15.0",
+    "smol-toml": "^1.6.1",
+    "typeid-js": {
+      "uuid": "^11.1.1"
+    }
+  },
+  "allowScripts": {
+    "esbuild@0.28.1": true
+  }
+}
